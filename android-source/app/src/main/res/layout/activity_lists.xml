@@ -5,9 +5,11 @@
   <LinearLayout
       android:orientation="vertical"
       android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:layoutDirection="rtl"
       android:padding="20dp">
+
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Block a site" android:textSize="15sp" android:textStyle="bold"/>
+        android:text="احجب موقع" android:textSize="15sp" android:textStyle="bold"/>
     <LinearLayout android:orientation="horizontal"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="6dp">
@@ -15,13 +17,14 @@
           android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
           android:hint="example.com" android:inputType="textUri" android:textSize="14sp"/>
       <Button android:id="@+id/addBlock" android:layout_width="wrap_content"
-          android:layout_height="wrap_content" android:text="Block"/>
+          android:layout_height="wrap_content" android:text="احجب"/>
     </LinearLayout>
     <TextView android:id="@+id/blockListView"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textSize="13sp" android:layout_marginTop="6dp"/>
+
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Allow a site (always wins)" android:textSize="15sp" android:textStyle="bold"
+        android:text="اسمح بموقع (المسموح بيكسب دايمًا)" android:textSize="15sp" android:textStyle="bold"
         android:layout_marginTop="18dp"/>
     <LinearLayout android:orientation="horizontal"
         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -30,13 +33,14 @@
           android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
           android:hint="example.org" android:inputType="textUri" android:textSize="14sp"/>
       <Button android:id="@+id/addAllow" android:layout_width="wrap_content"
-          android:layout_height="wrap_content" android:text="Allow"/>
+          android:layout_height="wrap_content" android:text="اسمح"/>
     </LinearLayout>
     <TextView android:id="@+id/allowListView"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textSize="13sp" android:layout_marginTop="6dp"/>
+
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Tap a saved site to remove it. Blocking is checked against the list stored on this phone. For sites that are NOT blocked, the phone asks the public resolver 1.1.1.1 for the address, like ordinary DNS. There is no account and no logs. You can pause or uninstall it anytime."
+        android:text="دوس على أي موقع محفوظ عشان تشيله. الحجب بيتحسب على القائمة اللي على الموبايل ده. المواقع اللي مش محجوبة، الموبايل بيسأل مشغّل DNS العام (1.1.1.1) عن عنوانها زي أي DNS عادي. مفيش حساب ومفيش سجلات، وتقدر توقف التطبيق أو تشيله في أي وقت."
         android:textSize="12.5sp" android:textColor="#777777"
         android:layout_marginTop="24dp" android:lineSpacingMultiplier="1.4"/>
   </LinearLayout>

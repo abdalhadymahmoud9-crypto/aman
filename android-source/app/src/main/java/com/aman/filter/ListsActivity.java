@@ -39,7 +39,7 @@ public class ListsActivity extends Activity {
         EditText in = findViewById(inputId);
         String d = normalizeDomain(in.getText().toString());
         if (d == null) {
-            Toast.makeText(this, "Not a valid domain (example: example.com). Nothing added.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "ده مش اسم موقع صحيح (مثال: example.com). مفيش حاجة اتضافت.", Toast.LENGTH_LONG).show();
             return;
         }
         SharedPreferences p = getSharedPreferences("lists", MODE_PRIVATE);
@@ -61,7 +61,7 @@ public class ListsActivity extends Activity {
         Collections.sort(items);
         String[] arr = items.toArray(new String[0]);
         new AlertDialog.Builder(this)
-                .setTitle("Remove from " + (list.equals("allowed") ? "allowed" : "blocked"))
+                .setTitle("شيل من " + (list.equals("allowed") ? "المسموح" : "المحجوب"))
                 .setItems(arr, (d, which) -> {
                     Set<String> set = new HashSet<>(p.getStringSet(list, new HashSet<>()));
                     set.remove(arr[which]);
@@ -69,7 +69,7 @@ public class ListsActivity extends Activity {
                     startService(new Intent(this, FilterVpnService.class).setAction(FilterVpnService.ACTION_RELOAD));
                     refresh();
                 })
-                .setNegativeButton("Close", null)
+                .setNegativeButton("قفل", null)
                 .show();
     }
 
@@ -88,8 +88,8 @@ public class ListsActivity extends Activity {
         SharedPreferences lists = getSharedPreferences("lists", MODE_PRIVATE);
         Set<String> blocked = lists.getStringSet("blocked", new HashSet<>());
         Set<String> allowed = lists.getStringSet("allowed", new HashSet<>());
-        blockListView.setText(blocked.isEmpty() ? "No custom blocked sites." : joinSorted(blocked));
-        allowListView.setText(allowed.isEmpty() ? "No allowed sites." : joinSorted(allowed));
+        blockListView.setText(blocked.isEmpty() ? "مفيش مواقع مضافة للحجب." : joinSorted(blocked));
+        allowListView.setText(allowed.isEmpty() ? "مفيش مواقع مسموحة." : joinSorted(allowed));
     }
 
     private static String joinSorted(Set<String> set) {

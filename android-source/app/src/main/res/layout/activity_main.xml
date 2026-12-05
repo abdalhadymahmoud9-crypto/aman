@@ -1,47 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true">
+<LinearLayout
+    android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layoutDirection="rtl"
     android:gravity="center_horizontal"
     android:padding="24dp">
 
+    <TextView android:id="@+id/introText"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="أمان بيمنع المواقع الإباحية على الموبايل ده كله.\n\n• بيشتغل من غير حساب ومن غير تسجيل، ومفيش أي حاجة بتطلع من الموبايل.\n• بيحجب عن طريق DNS، يعني بيمنع أسماء المواقع من إنها تتفتح.\n• إنت اللي بتشغّله وبتوقفه وقت ما تحب. مش قفل، ده سند.\n\nدوس «تشغيل» ووافق على إذن الاتصال (VPN) أول مرة."
+        android:textSize="14sp" android:textColor="#444444" android:lineSpacingMultiplier="1.5"
+        android:layout_marginTop="28dp"/>
+
     <TextView android:id="@+id/statusText"
         android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textSize="18sp" android:layout_marginTop="40dp"/>
+        android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="28dp"/>
+
+    <TextView android:id="@+id/reasonText"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="13sp" android:textColor="#B26A00" android:gravity="center"
+        android:lineSpacingMultiplier="1.4" android:layout_marginTop="8dp" android:visibility="gone"/>
 
     <LinearLayout
         android:orientation="horizontal"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
-        android:gravity="center_vertical">
+        android:layout_marginTop="20dp" android:gravity="center_vertical">
 
         <Button android:id="@+id/toggleButton"
             android:layout_width="0dp" android:layout_weight="1.6"
-            android:layout_height="wrap_content"
-            android:textSize="17sp" android:padding="18dp"/>
+            android:layout_height="wrap_content" android:textSize="17sp" android:padding="18dp"/>
 
         <LinearLayout
             android:orientation="vertical"
             android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:gravity="center"
+            android:layout_height="wrap_content" android:gravity="center"
             android:layout_marginStart="16dp">
             <TextView android:id="@+id/streakNumber"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textSize="40sp" android:textStyle="bold" android:textColor="#1A7F4B"/>
+                android:textSize="36sp" android:textStyle="bold" android:textColor="#1A7F4B"/>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="days protected (resets when paused)" android:textSize="11sp" android:textColor="#777777" android:gravity="center"/>
+                android:text="يوم متواصل" android:textSize="12sp" android:textColor="#777777"/>
         </LinearLayout>
     </LinearLayout>
 
+    <TextView android:id="@+id/todayText"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="17sp" android:textColor="#1A7F4B" android:textStyle="bold"
+        android:gravity="center" android:layout_marginTop="24dp"/>
+
     <TextView android:id="@+id/statsText"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textSize="13sp" android:textColor="#888888"
-        android:layout_marginTop="20dp" android:gravity="center"/>
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="12.5sp" android:textColor="#888888"
+        android:gravity="center" android:lineSpacingMultiplier="1.4" android:layout_marginTop="6dp"/>
+
+    <TextView android:id="@+id/listInfo"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="12sp" android:textColor="#999999" android:gravity="center"
+        android:layout_marginTop="4dp"/>
 
     <TextView android:id="@+id/manageSites"
         android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="Manage your sites"
+        android:text="اختَر مواقع تحجبها أو تسمح بها"
         android:textSize="14sp" android:textColor="#1456C7"
-        android:layout_marginTop="48dp" android:padding="10dp"/>
+        android:layout_marginTop="28dp" android:padding="10dp"/>
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="أمان مش قفل كامل: أي فلتر DNS ممكن يتلف لفوق (مثلاً DNS-over-HTTPS في المتصفح، أو الدخول بعنوان IP، أو VPN تاني). القوائم مش شاملة 100%. إنت اللي بتشغّله وبتوقفه وقت ما تحب، وبتشيله وقت ما تحب."
+        android:textSize="11.5sp" android:textColor="#999999" android:lineSpacingMultiplier="1.5"
+        android:layout_marginTop="24dp"/>
 </LinearLayout>
+</ScrollView>

@@ -8,19 +8,29 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.net.VpnService;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Local DNS filter. The tunnel carries ONLY DNS queries (a single /32 route
- * to the fake resolver address); all other traffic keeps its normal route,
- * so the filter cannot blackhole connectivity. Allowed queries are forwarded
- * to the upstream resolver through a protected (non-VPN) socket; blocked
- * names get an NXDOMAIN. Nothing is logged or sent anywhere else.
+ * to the fake resolver address); all other traffic keeps its normal route, so
+ * the filter cannot blackhole connectivity. Allowed queries are forwarded to
+ * the upstream resolver through a protected (non-VPN) socket; blocked names
+ * get an NXDOMAIN. Nothing is logged or sent anywhere else.
+ *
+ * Counters are kept in memory and flushed every few seconds instead of one
+ * preferences write per DNS query, and the liveness heartbeat is written by a
+ * timer rather than by traffic, so an idle phone is not mistaken for a dead
+ * filter and a busy one is not writing to disk on every packet.
  */
 public class FilterVpnService extends VpnService {
     /** True only while this process actually holds the tunnel. Dies with the process. */
@@ -33,16 +43,30 @@ public class FilterVpnService extends VpnService {
     private static final String TUN_ADDR = "10.0.0.1";
     private static final String FAKE_DNS = "10.0.0.2";
     private static final String UPSTREAM = "1.1.1.1";
+    private static final long FLUSH_MS = 5_000L;
 
     private ParcelFileDescriptor tun;
     private Thread worker;
     private volatile boolean running = false;
     private Blocklist blocklist;
 
+    private final AtomicLong blockedPending = new AtomicLong();
+    private final AtomicLong queriesPending = new AtomicLong();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable flushTask = new Runnable() {
+        @Override public void run() {
+            if (!running) return;
+            flushCounters();
+            writeHeartbeat();
+            handler.postDelayed(this, FLUSH_MS);
+        }
+    };
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? ACTION_START : intent.getAction();
         if (ACTION_STOP.equals(action)) {
+            prefs().edit().putBoolean("want_on", false).apply(); // user paused: stay off after reboot
             stopFilter();
             return START_NOT_STICKY;
         }
@@ -50,8 +74,13 @@ public class FilterVpnService extends VpnService {
             if (blocklist != null) blocklist.reloadCustom();
             return START_STICKY;
         }
+        prefs().edit().putBoolean("want_on", true).remove("stop_reason").apply();
         startFilter();
         return START_STICKY;
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences(Stats.PREFS, MODE_PRIVATE);
     }
 
     private synchronized void startFilter() {
@@ -60,8 +89,7 @@ public class FilterVpnService extends VpnService {
             blocklist = new Blocklist(this);
             blocklist.load();
         } catch (Exception e) {
-            setRunningPref(false);
-            stopSelf();
+            fail("list_load_failed");
             return;
         }
         Builder b = new Builder()
@@ -78,39 +106,50 @@ public class FilterVpnService extends VpnService {
         } catch (Exception e) {
             tun = null;
         }
-        if (tun == null) {           // permission revoked or another VPN owns it
-            setRunningPref(false);
-            stopSelf();
+        if (tun == null) {           // permission revoked or another VPN owns the slot
+            fail("establish_failed");
             return;
         }
         running = true;
         IS_RUNNING = true;
-        setRunningPref(true);
-        getSharedPreferences("stats", MODE_PRIVATE).edit()
-                .putLong("heartbeat", android.os.SystemClock.elapsedRealtime()).apply();
-        getSharedPreferences("stats", MODE_PRIVATE).edit()
-                .putString("vpn_since", java.time.LocalDate.now().toString()).apply();
+        Stats.rollDay(this);
+        prefs().edit()
+                .putBoolean("running", true)
+                .putString("vpn_since", Stats.today())
+                .remove("stop_reason")
+                .apply();
         startForegroundNotification();
+        writeHeartbeat();
+        handler.postDelayed(flushTask, FLUSH_MS);
         worker = new Thread(this::loop, "aman-dns");
         worker.start();
+    }
+
+    private void fail(String reason) {
+        prefs().edit().putBoolean("running", false).putString("stop_reason", reason).apply();
+        stopSelf();
     }
 
     private void startForegroundNotification() {
         String chId = "filter";
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(
-                chId, "Filtering status", NotificationManager.IMPORTANCE_MIN));
+                chId, "حالة الحماية", NotificationManager.IMPORTANCE_MIN));
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, chId)
-                .setContentTitle("Aman is filtering")
-                .setContentText("Tap to pause or manage your lists")
+                .setContentTitle("أمان شغال")
+                .setContentText("بيحجب المواقع المختارة · دوس توقف أو تعدّل القوائم")
                 .setSmallIcon(android.R.drawable.ic_lock_lock)
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .build();
-        startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        } else {
+            startForeground(1, n);   // specialUse exists only from API 34
+        }
     }
 
     private void loop() {
@@ -119,7 +158,7 @@ public class FilterVpnService extends VpnService {
             InetAddress upstream = InetAddress.getByName(UPSTREAM);
             DatagramSocket socket = new DatagramSocket();
             protect(socket);                       // upstream queries bypass the tunnel
-            socket.setSoTimeout(3000);
+            socket.setSoTimeout(2000);
             byte[] buf = new byte[4096];
             while (running) {
                 int len;
@@ -129,16 +168,14 @@ public class FilterVpnService extends VpnService {
                     break;                           // tunnel closed
                 }
                 if (len <= 0) continue;
-                getSharedPreferences("stats", MODE_PRIVATE).edit()
-                        .putLong("heartbeat", android.os.SystemClock.elapsedRealtime()).apply();
                 byte[] pkt = new byte[len];
                 System.arraycopy(buf, 0, pkt, 0, len);
                 DnsFilter.Query q = DnsFilter.parse(pkt, len);
                 if (q == null) continue;             // not a plain DNS query: ignore
-                bump("queries");
+                queriesPending.incrementAndGet();
                 try {
                     if (blocklist.isBlocked(q.qname)) {
-                        bump("blocked");
+                        blockedPending.incrementAndGet();
                         out.write(DnsFilter.nxdomain(pkt, len, q));
                         out.flush();
                     } else {
@@ -159,29 +196,41 @@ public class FilterVpnService extends VpnService {
         stopFilter();
     }
 
+    private void flushCounters() {
+        long b = blockedPending.getAndSet(0);
+        long q = queriesPending.getAndSet(0);
+        if (b != 0 || q != 0) Stats.add(this, b, q);
+    }
+
+    private void writeHeartbeat() {
+        prefs().edit().putLong("heartbeat", SystemClock.elapsedRealtime()).apply();
+    }
+
+    /** Another VPN app took the slot: say so instead of dying silently. */
+    @Override
+    public void onRevoke() {
+        prefs().edit().putString("stop_reason", "revoked").apply();
+        stopFilter();
+        super.onRevoke();
+    }
+
     private synchronized void stopFilter() {
         running = false;
         IS_RUNNING = false;
-        setRunningPref(false);
+        handler.removeCallbacks(flushTask);
+        flushCounters();
         if (worker != null) { worker.interrupt(); worker = null; }
         if (tun != null) {
             try { tun.close(); } catch (Exception ignored) {}
             tun = null;
         }
-        stopForeground(true);
+        prefs().edit().putBoolean("running", false).apply(); // keep want_on: only the user clears it
+        if (Build.VERSION.SDK_INT >= 24) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
         stopSelf();
-    }
-
-    private void bump(String key) {
-        SharedPreferences p = getSharedPreferences("stats", MODE_PRIVATE);
-        p.edit().putLong(key, p.getLong(key, 0) + 1).apply();
-    }
-
-    private void setRunningPref(boolean v) {
-        SharedPreferences.Editor e = getSharedPreferences("stats", MODE_PRIVATE).edit()
-                .putBoolean("running", v);
-        if (!v) e.remove("vpn_since");   // streak is grounded in actual VPN uptime
-        e.apply();
     }
 
     @Override
