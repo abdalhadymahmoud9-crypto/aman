@@ -1,0 +1,77 @@
+# Builds the Aman APK (and the Chrome extension zip) on GitHub's runners so the
+# app can be installed without a local Android SDK. Generated assets (blocklist,
+# icons, extension rules) are produced here from the upstream list, exactly as
+# the README describes; they are not committed.
+name: build-apk
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Pin JDK 17
+        run: |
+          set -e
+          if [ -z "${JAVA_HOME_17_X64:-}" ] || [ ! -x "$JAVA_HOME_17_X64/bin/java" ]; then
+            echo "FAIL: runner has no JDK 17 at JAVA_HOME_17_X64"; exit 1
+          fi
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+
+      - name: Generate blocklist and icons
+        run: |
+          set -e
+          sh tools/fetch-blocklist.sh
+          python3 tools/generate-blocklist.py
+          python3 tools/generate-icons.py
+          ls -l android-source/app/src/main/assets/blocklist.txt.gz
+          wc -l domains-collapsed.txt
+
+      - name: Run unit tests
+        run: |
+          set -e
+          cd dns-unit-tests && javac com/aman/filter/*.java -d /tmp/dnst && java -cp /tmp/dnst com.aman.filter.TestDns
+          cd ../streak-unit-tests && javac com/aman/filter/*.java -d /tmp/stt && java -cp /tmp/stt com.aman.filter.TestStreak
+          cd .. && node extension-logic-tests.js
+
+      - name: Build APK
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+          ANDROID_USER_HOME: ${{ github.workspace }}/.android
+          ANDROID_SDK_HOME: ${{ github.workspace }}/.android
+        run: |
+          set -e
+          curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.5-bin.zip
+          unzip -q /tmp/gradle.zip -d "$HOME"
+          mkdir -p "$ANDROID_USER_HOME"
+          cd android-source
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          "$HOME/gradle-8.5/bin/gradle" assembleDebug --no-daemon
+          ls -l app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Package Chrome extension
+        run: |
+          set -e
+          cd extension && zip -qr "$GITHUB_WORKSPACE/aman-extension.zip" . && cd ..
+          ls -l aman-extension.zip
+
+      - name: Upload APK and extension
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aman-apk-and-extension
+          path: |
+            android-source/app/build/outputs/apk/debug/app-debug.apk
+            aman-extension.zip
+          retention-days: 30
