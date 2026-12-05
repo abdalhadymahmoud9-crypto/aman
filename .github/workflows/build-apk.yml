@@ -2,6 +2,13 @@
 # app can be installed without a local Android SDK. Generated assets (blocklist,
 # icons, extension rules) are produced here from the upstream list, exactly as
 # the README describes; they are not committed.
+#
+# The unit tests are compiled against the SHIPPED sources: the copies inside
+# dns-unit-tests/ and streak-unit-tests/ are overwritten from android-source
+# before compiling, so a test can no longer pass against a stale snapshot.
+#
+# Results are published as release assets, because artifact storage on this
+# account is full and an artifact nobody can download is not a build.
 name: build-apk
 
 on:
@@ -10,7 +17,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -38,9 +45,11 @@ jobs:
           ls -l android-source/app/src/main/assets/blocklist.txt.gz
           wc -l domains-collapsed.txt
 
-      - name: Run unit tests
+      - name: Run unit tests against the shipped sources
         run: |
           set -e
+          cp android-source/app/src/main/java/com/aman/filter/DnsFilter.java dns-unit-tests/com/aman/filter/DnsFilter.java
+          cp android-source/app/src/main/java/com/aman/filter/Streak.java streak-unit-tests/com/aman/filter/Streak.java
           cd dns-unit-tests && javac com/aman/filter/*.java -d /tmp/dnst && java -cp /tmp/dnst com.aman.filter.TestDns
           cd ../streak-unit-tests && javac com/aman/filter/*.java -d /tmp/stt && java -cp /tmp/stt com.aman.filter.TestStreak
           cd .. && node extension-logic-tests.js
@@ -52,9 +61,7 @@ jobs:
         run: |
           set -e
           # AGP 8.1 aborts when ANDROID_USER_HOME and ANDROID_SDK_HOME are both set:
-          # it computes two different Android Preferences folders from them
-          # ("Several environment variables ... contain different paths"). Only
-          # ANDROID_HOME is needed to build.
+          # it computes two different Android Preferences folders from them.
           unset ANDROID_USER_HOME ANDROID_SDK_HOME ANDROID_EMULATOR_HOME ANDROID_AVD_HOME
           curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.5-bin.zip
           unzip -q /tmp/gradle.zip -d "$HOME"
@@ -62,6 +69,7 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           "$HOME/gradle-8.5/bin/gradle" assembleDebug --no-daemon
           ls -l app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/aman.apk
 
       - name: Package Chrome extension
         run: |
@@ -69,11 +77,22 @@ jobs:
           cd extension && zip -qr "$GITHUB_WORKSPACE/aman-extension.zip" . && cd ..
           ls -l aman-extension.zip
 
-      - name: Upload APK and extension
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG=v1.1
+          NOTES=$'نسخة ١.١ من أمان.\n\n- الواجهة كلها عربي، ومعاها شرح أول مرة.\n- بيشتغل لوحده بعد إعادة تشغيل الموبايل لو إنت سايبه شغال.\n- بيقول الحقيقة: الحالة من الاتصال نفسه، ولو وقف لوحده بيقول السبب.\n- اتحجب النهارده: عدّاد يومي للطلبات المحجوبة.\n- بطارية أقل: مفيش كتابة على الذاكرة مع كل طلب DNS.\n\nملف aman.apk بيتثبّت على أندرويد مباشرة (اسمح بالتركيب من مصدر غير معروف). aman-extension.zip هو إضافة كروم.'
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "أمان ١.١" --notes "$NOTES"
+          gh release upload "$TAG" /tmp/aman.apk aman-extension.zip --clobber
+          gh release view "$TAG" --json assets --jq '.assets[].name'
+
+      - name: Upload APK and extension (artifact, best effort)
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: aman-apk-and-extension
           path: |
             android-source/app/build/outputs/apk/debug/app-debug.apk
             aman-extension.zip
-          retention-days: 30
