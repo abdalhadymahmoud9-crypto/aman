@@ -49,13 +49,15 @@ jobs:
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-          ANDROID_USER_HOME: ${{ github.workspace }}/.android
-          ANDROID_SDK_HOME: ${{ github.workspace }}/.android
         run: |
           set -e
+          # AGP 8.1 aborts when ANDROID_USER_HOME and ANDROID_SDK_HOME are both set:
+          # it computes two different Android Preferences folders from them
+          # ("Several environment variables ... contain different paths"). Only
+          # ANDROID_HOME is needed to build.
+          unset ANDROID_USER_HOME ANDROID_SDK_HOME ANDROID_EMULATOR_HOME ANDROID_AVD_HOME
           curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.5-bin.zip
           unzip -q /tmp/gradle.zip -d "$HOME"
-          mkdir -p "$ANDROID_USER_HOME"
           cd android-source
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           "$HOME/gradle-8.5/bin/gradle" assembleDebug --no-daemon
