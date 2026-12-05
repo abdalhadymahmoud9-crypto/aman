@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  workflows: write   # the payload also updates .github/workflows/build-apk.yml
 
 jobs:
   apply:
