@@ -1,0 +1,42 @@
+# Applies a base64 gzip-tar payload (paths relative to the repo root) and commits it.
+# The maintainer session can only write through a browser, so a workflow_dispatch
+# input carries the files and this job lands them as one ordinary commit.
+name: apply-payload
+
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: "base64 of a gzipped tar with repo-relative paths"
+        required: true
+      message:
+        description: "commit message"
+        required: false
+        default: "app: apply payload"
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Apply payload
+        env:
+          PAYLOAD: ${{ inputs.payload }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          set -e
+          printf '%s' "$PAYLOAD" | base64 -d > /tmp/payload.tar.gz
+          tar tzf /tmp/payload.tar.gz | sed 's/^/payload: /'
+          tar xzf /tmp/payload.tar.gz -C .
+          git config user.name "instinct-maintainer"
+          git config user.email "instinct-maintainer@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "$MESSAGE"
+          git push
