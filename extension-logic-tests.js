@@ -29,7 +29,8 @@ function makeChrome(opts = {}) {
       getEnabledRulesets: async () => [...enabledSets],
     },
     action: { setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {} },
-    runtime: { onInstalled: { addListener: () => {} }, onStartup: { addListener: () => {} },
+    runtime: { onInstalled: { addListener: (fn) => { chrome._installed = fn; } },
+               onStartup: { addListener: (fn) => { chrome._startup = fn; } },
                onMessage: { addListener(fn) { this._fn = fn; } } },
   };
   return { chrome, store, calls, getDyn: () => dynRules, getSets: () => enabledSets };
@@ -104,6 +105,26 @@ function send(fn, msg) {
   t('normalize: rejects junk', nd('not a domain!!') === null && nd('') === null && nd('localhost') === null);
   t('normalize: keeps subdomains', nd('sub.example.co.uk') === 'sub.example.co.uk');
   t('normalize: rejects bad labels', nd('-bad-.com') === null && nd('bad..com') === null);
+
+  // 8. a paused filter must stay paused after the browser restarts
+  {
+    const env = makeChrome();
+    loadBackground(env.chrome);
+    env.store.enabled = false;
+    await env.chrome._startup();
+    const sets = env.getSets();
+    t('startup: paused filter stays paused (baseline off)', !sets.has('rules_1'), [...sets].join(',') || 'none');
+    const r = await send(env.chrome.runtime.onMessage._fn, { type: 'getStatus' });
+    t('startup: status agrees it is paused', r.enabled === false && r.rulesetsActive === 0, 'active=' + r.rulesetsActive);
+  }
+  {
+    const env = makeChrome();
+    loadBackground(env.chrome);
+    env.store.enabled = true;
+    await env.chrome._startup();
+    const sets = env.getSets();
+    t('startup: an enabled filter comes back on (baseline on)', sets.has('rules_1'), [...sets].join(','));
+  }
 
   let fails = 0;
   for (const [name, ok, extra] of results) {
