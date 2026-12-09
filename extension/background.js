@@ -69,11 +69,16 @@ async function refreshBadge() {
   await chrome.action.setBadgeBackgroundColor({ color: enabled ? "#1a7f4b" : "#8a8a8a" });
 }
 
+// The manifest ships rules_1 enabled, so a paused filter would come back on after a
+// browser restart. Re-apply the stored state on install and on every startup.
 chrome.runtime.onInstalled.addListener(async () => {
-  await ensureExtended();
-  await refreshBadge();
+  const { enabled } = await getState();
+  await applyEnabled(enabled);
 });
-chrome.runtime.onStartup.addListener(async () => { await refreshBadge(); });
+chrome.runtime.onStartup.addListener(async () => {
+  const { enabled } = await getState();
+  await applyEnabled(enabled);
+});
 
 let sessionBlocked = 0;
 if (chrome.declarativeNetRequest.onRuleMatchedDebug) {
