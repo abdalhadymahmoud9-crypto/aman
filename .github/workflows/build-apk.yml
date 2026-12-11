@@ -1,12 +1,11 @@
-# Builds the Aman APK and the Chrome extension zip on GitHub's runners so the
-# app can be installed without a local Android SDK.
+# Builds the Aman APK (and the Chrome extension zip) on GitHub's runners so the
+# app can be installed without a local Android SDK. Generated assets (blocklist,
+# icons, extension rules) are produced here from the upstream list, exactly as
+# the README describes; they are not committed.
 #
-# The domain lists and the Chrome ruleset are committed (see
-# tools/generate-assets.py and tools/verify-assets.py), so this build needs no
-# network beyond Gradle and the SDK. Only the icons are generated here.
-#
-# Tests run in this job as well as in ci.yml: a release that does not pass its
-# own tests should not be published.
+# The unit tests are compiled against the SHIPPED sources: the copies inside
+# dns-unit-tests/ and streak-unit-tests/ are overwritten from android-source
+# before compiling, so a test can no longer pass against a stale snapshot.
 #
 # Results are published as release assets, because artifact storage on this
 # account is full and an artifact nobody can download is not a build.
@@ -37,11 +36,23 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
 
-      - name: Check the committed assets
+      - name: Generate blocklist and icons
         run: |
           set -e
-          python3 tools/verify-assets.py
+          sh tools/fetch-blocklist.sh
+          python3 tools/generate-blocklist.py
           python3 tools/generate-icons.py
+          ls -l android-source/app/src/main/assets/blocklist.txt.gz
+          wc -l domains-collapsed.txt
+
+      - name: Run unit tests against the shipped sources
+        run: |
+          set -e
+          cp android-source/app/src/main/java/com/aman/filter/DnsFilter.java dns-unit-tests/com/aman/filter/DnsFilter.java
+          cp android-source/app/src/main/java/com/aman/filter/Streak.java streak-unit-tests/com/aman/filter/Streak.java
+          cd dns-unit-tests && javac com/aman/filter/*.java -d /tmp/dnst && java -cp /tmp/dnst com.aman.filter.TestDns
+          cd ../streak-unit-tests && javac com/aman/filter/*.java -d /tmp/stt && java -cp /tmp/stt com.aman.filter.TestStreak
+          cd .. && node extension-logic-tests.js
 
       - name: Build APK
         env:
@@ -56,7 +67,7 @@ jobs:
           unzip -q /tmp/gradle.zip -d "$HOME"
           cd android-source
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          "$HOME/gradle-8.5/bin/gradle" testDebugUnitTest assembleDebug --no-daemon
+          "$HOME/gradle-8.5/bin/gradle" assembleDebug --no-daemon
           ls -l app/build/outputs/apk/debug/app-debug.apk
           cp app/build/outputs/apk/debug/app-debug.apk /tmp/aman.apk
 
@@ -71,21 +82,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          VERSION=$(grep -o "versionName '[^']*'" android-source/app/build.gradle | head -1 | cut -d"'" -f2)
-          TAG="v$VERSION"
-          echo "publishing $TAG"
-          NOTES="نسخة $VERSION من أمان.
-
-- الفلتر بقى بيشتغل على IPv6 كمان، فمش بيسكت على شبكات IPv6.
-- الطلبات بقت بتتم بالتوازي (٤ مسارات) بدل واحد ورا التاني، فالصفحات بتفتح أسرع.
-- ردود DNS بتتأكد من رقم الطلب، فمفيش إجابة قديمة بتتلبس على طلب جديد.
-- DNS اللي جاي على TCP بياخد رفض فوري بدل ما يعلّق.
-- آخر المواقع اللي اتحجبت في الجلسة بيظهر في التطبيق (في الذاكرة بس، ومش بيتسجل).
-- زرار إيقاف مؤقت في الإشعار نفسه.
-- ٣٩ اختبار على مستوى الحزم والقوائم بيشتغلوا في CI، و١٤ اختبار للإضافة.
-
-ملف aman.apk بيتثبّت على أندرويد مباشرة (اسمح بالتركيب من مصدر غير معروف). aman-extension.zip هو إضافة كروم.'
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "أمان $VERSION" --notes "$NOTES"
+          TAG=v1.1
+          NOTES=$'نسخة ١.١ من أمان.\n\n- الواجهة كلها عربي، ومعاها شرح أول مرة.\n- بيشتغل لوحده بعد إعادة تشغيل الموبايل لو إنت سايبه شغال.\n- بيقول الحقيقة: الحالة من الاتصال نفسه، ولو وقف لوحده بيقول السبب.\n- اتحجب النهارده: عدّاد يومي للطلبات المحجوبة.\n- بطارية أقل: مفيش كتابة على الذاكرة مع كل طلب DNS.\n\nملف aman.apk بيتثبّت على أندرويد مباشرة (اسمح بالتركيب من مصدر غير معروف). aman-extension.zip هو إضافة كروم.'
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "أمان ١.١" --notes "$NOTES"
           gh release upload "$TAG" /tmp/aman.apk aman-extension.zip --clobber
           gh release view "$TAG" --json assets --jq '.assets[].name'
 
