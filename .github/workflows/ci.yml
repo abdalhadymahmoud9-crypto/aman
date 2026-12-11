@@ -1,0 +1,70 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  js:
+    name: extension and matcher tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4
+        with:
+          node-version: 22
+      - name: node --test
+        run: node --test tests/*.test.js
+
+  android:
+    name: android unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Pin JDK 17
+        run: |
+          set -e
+          if [ -z "${JAVA_HOME_17_X64:-}" ] || [ ! -x "$JAVA_HOME_17_X64/bin/java" ]; then
+            echo "FAIL: runner has no JDK 17 at JAVA_HOME_17_X64"; exit 1
+          fi
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+
+      - name: Unit tests
+        run: |
+          set -e
+          # AGP 8.1 aborts when ANDROID_USER_HOME and ANDROID_SDK_HOME are both set.
+          unset ANDROID_USER_HOME ANDROID_SDK_HOME ANDROID_EMULATOR_HOME ANDROID_AVD_HOME
+          curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.5-bin.zip
+          unzip -q /tmp/gradle.zip -d "$HOME"
+          cd android-source
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          "$HOME/gradle-8.5/bin/gradle" testDebugUnitTest --no-daemon
+
+      - name: Test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-test-report
+          path: android-source/app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
+
+  assets:
+    name: generated assets are current
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: verify-assets
+        run: python3 tools/verify-assets.py

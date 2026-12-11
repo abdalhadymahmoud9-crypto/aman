@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>الموقع ده محجوب - أمان</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background: #f6f7f8; color: #1c1c1c; }
+  .card { background: #fff; border-radius: 14px; padding: 28px 26px; max-width: 440px; width: calc(100% - 48px);
+          box-shadow: 0 2px 14px rgba(0,0,0,.08); text-align: center; }
+  h1 { font-size: 19px; margin: 0 0 6px; }
+  .host { font-family: ui-monospace, monospace; font-size: 14px; color: #b3261e; word-break: break-all;
+          background: #fdf2f1; border-radius: 8px; padding: 8px 10px; margin: 14px 0; }
+  p { font-size: 13.5px; color: #555; line-height: 1.7; margin: 8px 0; }
+  .why { font-size: 12.5px; color: #777; }
+  .row { display: flex; gap: 10px; margin-top: 18px; }
+  button { flex: 1; padding: 11px; font-size: 14px; border: 0; border-radius: 9px; cursor: pointer; }
+  #back { background: #1a7f4b; color: #fff; }
+  #allow { background: #eceef0; color: #333; }
+  #allow:disabled { opacity: .55; cursor: default; }
+  #msg { font-size: 12.5px; margin-top: 12px; min-height: 16px; color: #1a7f4b; }
+  .note { font-size: 11.5px; color: #999; margin-top: 16px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>الموقع ده محجوب</h1>
+    <div class="host" id="host">…</div>
+    <p id="why">قايمة أمان فيها الموقع ده.</p>
+    <div class="row">
+      <button id="back">ارجع</button>
+      <button id="allow">اسمح بالموقع ده</button>
+    </div>
+    <div id="msg"></div>
+    <p class="note">أمان أداة إنت اللي شغّلتها، وتقدر توقفها أو تشيلها وقت ما تحب. القرار هنا بإيدك.</p>
+  </div>
+  <script type="module" src="block.js"></script>
+</body>
+</html>

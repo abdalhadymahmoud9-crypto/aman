@@ -1,0 +1,16 @@
+# Upstream input for the asset generator (4.6 MB, re-fetched on demand)
+porn-hosts.txt
+domains-all.txt
+domains-collapsed.txt
+domains-clean.txt
+
+# Generated icons (produced by tools/generate-icons.py in the build)
+extension/icons/
+android-source/app/src/main/res/mipmap-*/
+
+# Build output
+android-source/local.properties
+android-source/.gradle/
+android-source/app/build/
+android-source/build/
+node_modules/

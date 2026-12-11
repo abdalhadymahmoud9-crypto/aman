@@ -61,6 +61,23 @@
         android:textSize="12sp" android:textColor="#999999" android:gravity="center"
         android:layout_marginTop="4dp"/>
 
+    <TextView android:id="@+id/recentTitle"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="آخر مواقع اتحجبت في الجلسة دي" android:textSize="13sp" android:textStyle="bold"
+        android:textColor="#555555" android:gravity="center"
+        android:layout_marginTop="26dp" android:visibility="gone"/>
+
+    <TextView android:id="@+id/recentList"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="12.5sp" android:textColor="#777777" android:gravity="center"
+        android:lineSpacingMultiplier="1.4" android:layout_marginTop="4dp" android:visibility="gone"/>
+
+    <TextView android:id="@+id/recentNote"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="القايمة دي في الذاكرة بس: بتتمسح أول ما توقف الفلتر، ومش بتتسجل في أي مكان."
+        android:textSize="11sp" android:textColor="#999999" android:gravity="center"
+        android:layout_marginTop="6dp" android:visibility="gone"/>
+
     <TextView android:id="@+id/manageSites"
         android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:text="اختَر مواقع تحجبها أو تسمح بها"

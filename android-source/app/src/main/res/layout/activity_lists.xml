@@ -40,7 +40,7 @@
         android:textSize="13sp" android:layout_marginTop="6dp"/>
 
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="دوس على أي موقع محفوظ عشان تشيله. الحجب بيتحسب على القائمة اللي على الموبايل ده. المواقع اللي مش محجوبة، الموبايل بيسأل مشغّل DNS العام (1.1.1.1) عن عنوانها زي أي DNS عادي. مفيش حساب ومفيش سجلات، وتقدر توقف التطبيق أو تشيله في أي وقت."
+        android:text="دوس على أي موقع محفوظ عشان تشيله. الحجب بيتحسب على القائمة اللي على الموبايل ده. المواقع اللي مش محجوبة، الموبايل بيسأل مشغّل DNS عام (1.1.1.1 ولو مش رادّ 9.9.9.9) عن عنوانها زي أي DNS عادي. مفيش حساب ومفيش سجلات، وتقدر توقف التطبيق أو تشيله في أي وقت."
         android:textSize="12.5sp" android:textColor="#777777"
         android:layout_marginTop="24dp" android:lineSpacingMultiplier="1.4"/>
   </LinearLayout>
