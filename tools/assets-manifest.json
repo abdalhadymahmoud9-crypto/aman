@@ -1,0 +1,23 @@
+{
+  "domains": 93907,
+  "files": {
+    "android-source/app/src/main/assets/blocklist.txt.gz": {
+      "bytes": 554178,
+      "sha256": "82f738d49ea45abd5a23732b20790ddef3060af22fb4458a233a445690f57e75"
+    },
+    "docs/data/domains.txt.gz": {
+      "bytes": 554176,
+      "sha256": "e6242162e083ca17e05dcd0e116a554385291a9493ebd413eab2015f8d06dc87"
+    },
+    "extension/data/domains.txt.gz": {
+      "bytes": 554176,
+      "sha256": "e6242162e083ca17e05dcd0e116a554385291a9493ebd413eab2015f8d06dc87"
+    },
+    "extension/rules/rules_1.json": {
+      "bytes": 3132001,
+      "sha256": "3337a0b41e93d937f9c15554a63ad2a9047541ace3272cb98de0fcfd3ba1c685"
+    }
+  },
+  "source": "https://github.com/StevenBlack/hosts (alternates/porn/hosts)",
+  "subresource_rules": 13688
+}

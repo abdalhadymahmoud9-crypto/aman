@@ -73,14 +73,14 @@ public class ListsActivity extends Activity {
                 .show();
     }
 
+    /**
+     * Same normalization as the matcher, so a site added here is stored in the
+     * form the blocklist compares against. A single label (no dot) is refused:
+     * it would never match anything, since matching stops at two labels.
+     */
     static String normalizeDomain(String raw) {
-        String d = raw.trim().toLowerCase();
-        if (d.isEmpty()) return null;
-        d = d.replaceAll("^[a-z][a-z0-9+.-]*://", "");
-        d = d.split("[/?#]")[0];
-        d = d.replaceAll(":\\d+$", "");
-        if (d.startsWith("www.")) d = d.substring(4);
-        if (!d.matches("(?!-)[a-z0-9-]{1,63}(?<!-)(\\.(?!-)[a-z0-9-]{1,63}(?<!-))+")) return null;
+        String d = Matcher.normalizeHost(raw);
+        if (d == null || d.indexOf('.') < 0) return null;
         return d;
     }
 

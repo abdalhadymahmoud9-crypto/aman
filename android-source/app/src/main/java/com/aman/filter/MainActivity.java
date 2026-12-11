@@ -19,6 +19,7 @@ import java.time.LocalDate;
  */
 public class MainActivity extends Activity {
     private TextView statusText, todayText, statsText, streakNumber, introText, reasonText;
+    private TextView recentTitle, recentList, recentNote;
     private Button toggleButton;
 
     @Override
@@ -31,6 +32,9 @@ public class MainActivity extends Activity {
         streakNumber = findViewById(R.id.streakNumber);
         introText = findViewById(R.id.introText);
         reasonText = findViewById(R.id.reasonText);
+        recentTitle = findViewById(R.id.recentTitle);
+        recentList = findViewById(R.id.recentList);
+        recentNote = findViewById(R.id.recentNote);
         toggleButton = findViewById(R.id.toggleButton);
         toggleButton.setOnClickListener(v -> toggle());
         findViewById(R.id.manageSites).setOnClickListener(v ->
@@ -112,7 +116,24 @@ public class MainActivity extends Activity {
                 + "الإجمالي من الأول: " + ar((int) Stats.blockedTotal(this)) + " محجوب من "
                 + ar((int) Stats.queriesTotal(this)) + " طلب";
         statsText.setText(total);
+        showRecent();
         loadBuiltinCount();
+    }
+
+    /** The last few blocked names, straight from the service's in-memory ring. */
+    private void showRecent() {
+        java.util.List<RecentBlocks.Entry> recent = RecentBlocks.snapshot();
+        boolean show = FilterVpnService.IS_RUNNING && !recent.isEmpty();
+        recentTitle.setVisibility(show ? View.VISIBLE : View.GONE);
+        recentList.setVisibility(show ? View.VISIBLE : View.GONE);
+        recentNote.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+        StringBuilder sb = new StringBuilder();
+        for (RecentBlocks.Entry e : recent) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(e.host);
+        }
+        recentList.setText(sb.toString());
     }
 
     /** The built-in list size is counted from the asset, never hardcoded. */

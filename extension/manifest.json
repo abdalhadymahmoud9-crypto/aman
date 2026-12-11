@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Aman Web Filter",
-  "version": "1.0.0",
-  "description": "Personal, voluntary website filter. Blocks a built-in list plus your own custom list. You stay in control: pause or remove anytime.",
+  "name": "Aman Web Filter (أمان)",
+  "version": "1.2.0",
+  "description": "فلتر مواقع تطوعي: قايمة مدمجة + قوائمك، مع صفحة بتقولك الموقع ليه اتحجب وتقدر تسمح بيه. كله جوه المتصفح، مفيش حساب ومفيش سجلات.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -11,18 +11,20 @@
   },
   "permissions": [
     "declarativeNetRequest",
-    "declarativeNetRequestFeedback",
-    "storage"
+    "storage",
+    "webNavigation",
+    "alarms"
   ],
   "host_permissions": [
     "<all_urls>"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Aman Web Filter"
+    "default_title": "أمان"
   },
   "options_page": "options.html",
   "declarative_net_request": {
@@ -31,21 +33,6 @@
         "id": "rules_1",
         "enabled": true,
         "path": "rules/rules_1.json"
-      },
-      {
-        "id": "rules_2",
-        "enabled": false,
-        "path": "rules/rules_2.json"
-      },
-      {
-        "id": "rules_3",
-        "enabled": false,
-        "path": "rules/rules_3.json"
-      },
-      {
-        "id": "rules_4",
-        "enabled": false,
-        "path": "rules/rules_4.json"
       }
     ]
   }

@@ -1,0 +1,10 @@
+{
+  "name": "aman",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Aman: a voluntary personal content filter (Android + Chrome extension)",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

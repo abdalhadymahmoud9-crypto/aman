@@ -6,9 +6,15 @@ android {
         applicationId 'com.aman.filter'
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
     }
-    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        encoding 'UTF-8'   // the UI strings are Arabic
+    }
 }
-dependencies {}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

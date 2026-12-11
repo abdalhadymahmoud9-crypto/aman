@@ -1,86 +1,129 @@
-# Aman
+# أمان (Aman)
 
-A personal, voluntary adult-content filter for my own devices:
+فلتر مواقع تطوعي، لموبايلي ومتصفحي أنا. مش قفل: بتشغّله وتوقفه وقت ما تحب، وبتشيله وقت ما تحب.
 
-- `android-source/` - Android app (local-VPN DNS filter, whole phone)
-- `extension/` - Chrome MV3 extension (desktop Chrome)
+A voluntary content filter for the whole phone (Android) and for Chrome. It is a
+personal tool, not a lock: you start it, you pause it, you remove it whenever you
+want, and it never argues with you.
 
-Built for personal use. Shared as source in case it helps someone.
+- `android-source/` — Android app. A local VPN slot used only to see the phone's
+  DNS questions; no VPN server, no traffic leaves the phone except ordinary DNS.
+- `extension/` — Chrome extension (MV3). Same list, plus a block page that says
+  why a site was blocked and offers to allow it.
+- `docs/` — the install page and a "is this domain blocked?" checker that runs
+  the real matcher on the real list.
+- `shared/` — the matcher spec, the two implementations and the conformance
+  vectors that keep them honest.
 
-## What it does
+## What it actually does
 
-- Checks website names against a built-in list of ~90,000 adult-content
-  domains (source: StevenBlack/hosts, MIT license, see ATTRIBUTION.md)
-  plus your own blocked/allowed lists. Allow always wins.
-- The Android app answers DNS for blocked names with NXDOMAIN and forwards
-  everything else to the public resolver 1.1.1.1. It uses Android's VPN
-  slot only to see the phone's own DNS questions; there is no VPN server
-  and no traffic leaves the phone except ordinary DNS.
-- The Chrome extension blocks the same list with declarativeNetRequest.
-  Everything stays in the browser; it makes no network calls of its own.
-- No account, no logs, no analytics.
+- ~94,000 adult-content domains from [StevenBlack/hosts](https://github.com/StevenBlack/hosts)
+  (MIT, see `ATTRIBUTION.md`), plus your own blocked and allowed lists.
+  **Allow always wins.**
+- Android: blocked names get `NXDOMAIN`, everything else is forwarded to
+  `1.1.1.1`, falling back to `9.9.9.9` when that does not answer. IPv4 and IPv6.
+- Chrome: page loads are decided by the extension itself, so a blocked page can
+  explain itself and let you allow the site on the spot; subresources (iframes,
+  scripts, images) are blocked by `declarativeNetRequest`.
+- No account, no logs, no analytics, no network calls of its own. The "blocked
+  this session" list lives in memory and is cleared when the filter stops.
 
 ## What it does NOT do
 
-- It is a voluntary aid, not a lock. You can pause or uninstall it any
-  time, and it never tries to stop you.
-- It cannot block 100% of adult content. No list is complete, and DNS
-  filtering can be bypassed (for example DNS-over-HTTPS inside a browser,
-  visiting a site by IP address, or another VPN).
-- The Chrome extension covers Chrome only, not other browsers or apps.
+- It is not a lock. You can pause or uninstall it at any time.
+- It cannot block everything. DNS filtering is bypassed by DNS-over-HTTPS inside
+  a browser, by visiting a site by IP address, or by another VPN.
+- The Chrome extension covers Chrome only, not other browsers or other apps.
+- Android builds are compile-checked and unit tested, but not yet validated on a
+  physical device by the author.
 
-## Status: experimental
+## How the matching works
 
-Compile-checked and logic-tested only:
+One spec, `shared/matcher-spec.md`, two implementations: `Matcher.java` (app) and
+`shared/matcher.js` (extension + docs checker). Suffix matching on label
+boundaries, allow wins at any level, punycode and trailing dots normalized, and
+single-label entries ignored so a stray `com` cannot take the whole internet
+down.
 
-- Android: builds with Gradle 8.5 / AGP 8.1.4 / JDK 17 / compileSdk 34.
-  19 DNS unit tests and 14 streak unit tests pass. NOT yet validated on
-  a physical device.
-- Chrome extension: 15 logic tests pass (mocked chrome APIs). NOT yet
-  validated by loading it in a browser.
-
-## Generated assets (not in this repo)
-
-The blocklist and icons are generated locally by small scripts, so this
-repo stays text-only:
-
-```
-sh tools/fetch-blocklist.sh        # downloads porn-hosts.txt (StevenBlack/hosts)
-python3 tools/generate-blocklist.py
-python3 tools/generate-icons.py
-```
-
-`generate-blocklist.py` creates `domains-*.txt` (inspection copies),
-`android-source/app/src/main/assets/blocklist.txt.gz` and
-`extension/rules/rules_1.json` .. `rules_4.json`.
-`generate-icons.py` creates `extension/icons/*.png` and the Android
-`mipmap-*/ic_launcher.png` files.
-
-Without running these, the Android build and the extension are missing
-required files. Re-fetching the list on a different day may produce a
-slightly different domain set; that is expected (upstream changes).
-
-## Build
-
-Android APK (after generating assets):
-
-```
-cd android-source && gradle assembleDebug
-# APK: app/build/outputs/apk/debug/app-debug.apk (debug-signed locally)
-```
-
-Chrome extension (after generating assets): open `chrome://extensions`,
-enable Developer mode, "Load unpacked", choose `extension/`.
+Both test suites read the same `shared/vectors.json`, so the two implementations
+cannot drift apart without a red build on one side.
 
 ## Tests
 
-```
-node extension-logic-tests.js
-cd dns-unit-tests    && javac com/aman/filter/*.java && java com.aman.filter.TestDns
-cd streak-unit-tests && javac com/aman/filter/*.java && java com.aman.filter.TestStreak
+```sh
+node --test tests/*.test.js                      # 21 tests: matcher, extension worker
+cd android-source && gradle testDebugUnitTest    # 39 tests: matcher, DNS packets, streak, ring
 ```
 
-## Use at your own risk
+What the Java tests cover, beyond the vectors: IPv4 and IPv6 packet parsing,
+NXDOMAIN and SERVFAIL replies (including the IPv6 UDP checksum, which is
+mandatory and easy to get wrong), upstream reply id matching, the TCP reset for
+DNS over TCP, and forwarding against a local UDP server instead of the internet,
+so the suite passes with the network unplugged.
 
-No warranty. Blocking lists sometimes contain mistakes; if a site you
-need is blocked, add it to your allow list in the app or extension.
+CI (`.github/workflows/ci.yml`) runs both suites on every push, and fails if a
+committed generated asset no longer matches `tools/assets-manifest.json`.
+
+## Generated assets (committed on purpose)
+
+The domain lists and the Chrome ruleset are generated once and committed, so a
+build needs no network:
+
+```sh
+sh tools/fetch-blocklist.sh        # downloads the upstream hosts file
+python3 tools/generate-assets.py   # writes the three list files + the ruleset + manifest
+python3 tools/generate-icons.py    # writes the icons (not committed; the build makes them)
+python3 tools/verify-assets.py     # CI check: assets match the manifest
+```
+
+`tools/generate-assets.py` collapses subdomains already covered by a parent,
+drops names the matcher cannot use, and writes the same list three ways: the
+Android asset, the extension's full list for the navigation guard, and the docs
+checker's copy.
+
+Chrome guarantees 30,000 static `declarativeNetRequest` rules per extension, so
+the ruleset covers ~13,700 domains for subresources and the service worker
+covers the **full** list for page loads. That split is deliberate: it is what
+makes the extension match the app instead of quietly covering a third of the
+list.
+
+## Build
+
+```sh
+# Android (needs JDK 17 + Android SDK 34)
+cd android-source && gradle assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
+
+# Chrome: chrome://extensions -> Developer mode -> Load unpacked -> extension/
+```
+
+Releases (`v1.2`, `v1.1`, ...) carry `aman.apk` and `aman-extension.zip`, built by
+`.github/workflows/build-apk.yml`.
+
+## Layout
+
+```
+android-source/app/src/main/java/com/aman/filter/
+  FilterVpnService.java   tunnel, worker pool, counters, notification
+  DnsFilter.java          IPv4/IPv6 UDP DNS, NXDOMAIN, SERVFAIL, TCP reset
+  Matcher.java            the matcher (pure Java, no Android imports)
+  Blocklist.java          loads the asset + the user's lists
+  RecentBlocks.java       in-memory ring of what was just blocked
+  Stats.java, Streak.java honest counters and "is it really running?"
+  MainActivity.java, ListsActivity.java, BootReceiver.java
+extension/
+  background.js           navigation guard, pause alarms, message API
+  state.js                pause arithmetic, rule building, navigation verdicts
+  matcher.js              copy of shared/matcher.js (CI checks it matches)
+  block.html/js           the block page
+  popup.html/js           status, pause, numbers
+  options.html/js         your lists, the checker, JSON export/import
+shared/                   spec, matcher.js, vectors.json
+tests/                    node:test suites + the chrome mock
+tools/                    fetch, generate, verify, icons
+docs/                     install page + domain checker (GitHub Pages)
+```
+
+## License
+
+MIT (`LICENSE`). The built-in list keeps its own MIT license from
+StevenBlack/hosts (`ATTRIBUTION.md`).

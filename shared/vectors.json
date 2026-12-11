@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "note": "Conformance vectors for the Aman blocklist matcher. Both the Java (JUnit) and JS (node:test) suites read this file; see shared/matcher-spec.md.",
+  "normalize": [
+    { "name": "plain host", "input": "example.com", "expect": "example.com" },
+    { "name": "uppercase folds", "input": "WWW.Example.COM", "expect": "www.example.com" },
+    { "name": "surrounding whitespace", "input": "  example.com\t", "expect": "example.com" },
+    { "name": "https scheme and path", "input": "https://example.com/a/b?c=1#d", "expect": "example.com" },
+    { "name": "scheme only", "input": "http://example.com", "expect": "example.com" },
+    { "name": "chrome-extension scheme", "input": "chrome-extension://abcdef/block.html", "expect": "abcdef" },
+    { "name": "port dropped", "input": "example.com:8443", "expect": "example.com" },
+    { "name": "trailing dot dropped", "input": "example.com.", "expect": "example.com" },
+    { "name": "double trailing dot dropped", "input": "example.com..", "expect": "example.com" },
+    { "name": "underscore label kept", "input": "_dmarc.example.com", "expect": "_dmarc.example.com" },
+    { "name": "leading underscore label", "input": "_sip._tcp.example.com", "expect": "_sip._tcp.example.com" },
+    { "name": "arabic idn to punycode", "input": "مثال.مصر", "expect": "xn--mgbh0fb.xn--wgbh1c" },
+    { "name": "mixed case idn", "input": "مثال.مصر", "expect": "xn--mgbh0fb.xn--wgbh1c" },
+    { "name": "single label kept", "input": "localhost", "expect": "localhost" },
+    { "name": "ipv4 kept", "input": "192.168.1.1", "expect": "192.168.1.1" },
+    { "name": "empty", "input": "", "expect": null },
+    { "name": "spaces only", "input": "   ", "expect": null },
+    { "name": "space inside", "input": "exa mple.com", "expect": null },
+    { "name": "empty label", "input": "example..com", "expect": null },
+    { "name": "wildcard rejected", "input": "*.example.com", "expect": null },
+    { "name": "leading hyphen rejected", "input": "-bad.com", "expect": null },
+    { "name": "trailing hyphen rejected", "input": "bad-.com", "expect": null },
+    { "name": "label too long", "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com", "expect": null },
+    { "name": "total too long", "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com", "expect": null },
+    { "name": "slash only", "input": "/", "expect": null },
+    { "name": "dot only", "input": ".", "expect": null },
+    { "name": "non-string", "input": 42, "expect": null }
+  ],
+  "suffixes": [
+    { "host": "a.b.example.com", "expect": ["a.b.example.com", "b.example.com", "example.com"] },
+    { "host": "example.com", "expect": ["example.com"] },
+    { "host": "localhost", "expect": [] },
+    { "host": "", "expect": [] }
+  ],
+  "decide": [
+    {
+      "name": "builtin exact",
+      "host": "example.com",
+      "builtin": ["example.com"],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "example.com" }
+    },
+    {
+      "name": "builtin covers subdomain",
+      "host": "a.example.com",
+      "builtin": ["example.com"],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "example.com" }
+    },
+    {
+      "name": "builtin covers deep subdomain",
+      "host": "x.y.example.com",
+      "builtin": ["example.com"],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "example.com" }
+    },
+    {
+      "name": "suffix match respects label boundary",
+      "host": "notexample.com",
+      "builtin": ["example.com"],
+      "expect": { "blocked": false, "reason": "none", "matched": null }
+    },
+    {
+      "name": "different tld not blocked",
+      "host": "example.org",
+      "builtin": ["example.com"],
+      "expect": { "blocked": false, "reason": "none", "matched": null }
+    },
+    {
+      "name": "empty lists",
+      "host": "example.com",
+      "expect": { "blocked": false, "reason": "none", "matched": null }
+    },
+    {
+      "name": "single label entry ignored",
+      "host": "foo.test",
+      "blocked": ["test"],
+      "expect": { "blocked": false, "reason": "none", "matched": null }
+    },
+    {
+      "name": "single label host has no candidates",
+      "host": "localhost",
+      "blocked": ["localhost"],
+      "builtin": ["localhost"],
+      "expect": { "blocked": false, "reason": "none", "matched": null }
+    },
+    {
+      "name": "custom block exact",
+      "host": "foo.test",
+      "blocked": ["foo.test"],
+      "expect": { "blocked": true, "reason": "custom", "matched": "foo.test" }
+    },
+    {
+      "name": "custom block covers subdomain",
+      "host": "www.foo.test",
+      "blocked": ["foo.test"],
+      "expect": { "blocked": true, "reason": "custom", "matched": "foo.test" }
+    },
+    {
+      "name": "custom block beats builtin for the reason",
+      "host": "example.com",
+      "builtin": ["example.com"],
+      "blocked": ["example.com"],
+      "expect": { "blocked": true, "reason": "custom", "matched": "example.com" }
+    },
+    {
+      "name": "allow beats builtin",
+      "host": "www.example.com",
+      "builtin": ["example.com"],
+      "allowed": ["example.com"],
+      "expect": { "blocked": false, "reason": "allowed", "matched": "example.com" }
+    },
+    {
+      "name": "allow beats custom block",
+      "host": "example.com",
+      "blocked": ["example.com"],
+      "allowed": ["example.com"],
+      "expect": { "blocked": false, "reason": "allowed", "matched": "example.com" }
+    },
+    {
+      "name": "narrow allow leaves siblings blocked",
+      "host": "safe.example.com",
+      "builtin": ["example.com"],
+      "allowed": ["safe.example.com"],
+      "expect": { "blocked": false, "reason": "allowed", "matched": "safe.example.com" }
+    },
+    {
+      "name": "narrow allow does not leak to siblings",
+      "host": "other.example.com",
+      "builtin": ["example.com"],
+      "allowed": ["safe.example.com"],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "example.com" }
+    },
+    {
+      "name": "allow wins across different suffix levels",
+      "host": "a.b.example.com",
+      "blocked": ["example.com"],
+      "allowed": ["b.example.com"],
+      "expect": { "blocked": false, "reason": "allowed", "matched": "b.example.com" }
+    },
+    {
+      "name": "two label block entry",
+      "host": "x.co.uk",
+      "builtin": ["co.uk"],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "co.uk" }
+    },
+    {
+      "name": "host normalized before deciding",
+      "host": "HTTPS://WWW.Example.COM:443/path",
+      "builtin": ["example.com"],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "example.com" }
+    },
+    {
+      "name": "trailing dot host",
+      "host": "example.com.",
+      "builtin": ["example.com"],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "example.com" }
+    },
+    {
+      "name": "underscore host still matches parent",
+      "host": "_dmarc.example.com",
+      "builtin": ["example.com"],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "example.com" }
+    },
+    {
+      "name": "idn host matched by punycode entry",
+      "host": "مثال.مصر",
+      "builtin": ["xn--mgbh0fb.xn--wgbh1c"],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "xn--mgbh0fb.xn--wgbh1c" }
+    },
+    {
+      "name": "idn subdomain of punycode entry",
+      "host": "www.مثال.مصر",
+      "builtin": ["xn--mgbh0fb.xn--wgbh1c"],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "xn--mgbh0fb.xn--wgbh1c" }
+    },
+    {
+      "name": "invalid host is never blocked",
+      "host": "not a domain",
+      "builtin": ["domain"],
+      "expect": { "blocked": false, "reason": "invalid", "matched": null }
+    },
+    {
+      "name": "empty host is never blocked",
+      "host": "",
+      "builtin": ["example.com"],
+      "expect": { "blocked": false, "reason": "invalid", "matched": null }
+    },
+    {
+      "name": "ipv4 is not a domain and is not blocked",
+      "host": "192.168.1.1",
+      "builtin": ["example.com"],
+      "expect": { "blocked": false, "reason": "none", "matched": null }
+    },
+    {
+      "name": "builtin list wins when nothing else set",
+      "host": "deep.sub.example.com",
+      "builtin": ["example.com"],
+      "blocked": [],
+      "allowed": [],
+      "expect": { "blocked": true, "reason": "builtin", "matched": "example.com" }
+    }
+  ]
+}
