@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أمان — فلتر مواقع تطوعي</title>
+<meta name="description" content="أمان: فلتر مواقع تطوعي للموبايل (أندرويد) ولكروم. قايمة مدمجة وقوائمك، من غير حساب ومن غير سجلات، وتقدر توقفه أو تشيله وقت ما تحب.">
+<meta name="theme-color" content="#1a7f4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>أمان</h1>
+  <p class="tag">فلتر مواقع تطوعي للموبايل ولكروم. مش قفل: إنت اللي بتشغّله وبتوقفه.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>بيعمل إيه</h2>
+    <ul class="plain">
+      <li>بيحجب أسماء مواقع من قايمة مدمجة (حوالي <b id="count">…</b> موقع) ومعاها قوائمك إنت. <b>المسموح بيكسب دايمًا.</b></li>
+      <li>على أندرويد: بيستخدم خانة الـVPN عشان يشوف أسئلة الـDNS بس. مفيش سيرفر، ومفيش حاجة بتطلع من الموبايل غير DNS عادي.</li>
+      <li>على كروم: بيحجب الصفحات والعناصر الداخلية، وصفحة الحجب بتقول السبب وتقدر تسمح بالموقع على طول.</li>
+      <li>مفيش حساب، مفيش سجلات، مفيش تحليلات.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>بيعمل إيه ومش بيعمله</h2>
+    <p class="note">ده سند، مش قفل. تقدر توقفه أو تشيله وقت ما تحب، ومش بيحاول يمنعك. ومش بيحجب 100%: أي فلتر DNS بيتلف لفوق بحاجات زي DNS-over-HTTPS جوه المتصفح، أو الدخول بعنوان IP، أو VPN تاني. والقايمة مش شاملة.</p>
+  </section>
+
+  <section class="card">
+    <h2>افحص دومين</h2>
+    <p class="note">اكتب اسم موقع وشوف هو في القايمة ولا لأ. الفحص بيشتغل في المتصفح بتاعك على نفس القايمة اللي في التطبيق والإضافة، ومفيش أي حاجة بتتبعت لأي مكان.</p>
+    <div class="row">
+      <input id="host" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="example.com" aria-label="اسم الموقع">
+      <button id="check">افحص</button>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <div id="verdict" class="verdict" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>التركيب</h2>
+    <p class="note">أندرويد: نزّل <b>aman.apk</b> من آخر إصدار، واسمح بالتركيب من مصدر غير معروف. كروم: نزّل <b>aman-extension.zip</b>، فك ضغطه، وبعدين من <code>chrome://extensions</code> شغّل Developer mode واختار Load unpacked.</p>
+    <p><a class="btn" href="https://github.com/abdalhadymahmoud9-crypto/aman/releases/latest">آخر إصدار (APK + إضافة كروم)</a></p>
+    <p class="note small">لو مش لاقي ملف الإصدار، ده معناه إن البناء لسه شغال. الكود والاختبارات موجودين في <a href="https://github.com/abdalhadymahmoud9-crypto/aman">الريبو</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <p>أمان — كود مفتوح تحت رخصة MIT. القايمة المدمجة من مشروع StevenBlack/hosts (رخصة MIT).</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

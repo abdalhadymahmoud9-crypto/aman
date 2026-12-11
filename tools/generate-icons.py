@@ -67,6 +67,11 @@ def main():
         print(f"icon{size}.png written")
     # Android launcher icons: the same design at 128px in each density
     # bucket (the manifest references @mipmap/ic_launcher).
+    # Docs site icons (committed, so the Pages site has a real icon set).
+    os.makedirs("docs/icons", exist_ok=True)
+    for size in (192, 512):
+        write_png(f"docs/icons/icon{size}.png", draw(size))
+        print(f"docs/icons/icon{size}.png written")
     for density in ("hdpi", "xhdpi", "xxhdpi"):
         d = f"android-source/app/src/main/res/mipmap-{density}"
         os.makedirs(d, exist_ok=True)

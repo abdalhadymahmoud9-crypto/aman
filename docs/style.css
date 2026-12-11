@@ -1,0 +1,71 @@
+:root {
+  --green: #1a7f4b;
+  --red: #b3261e;
+  --ink: #1c1c1c;
+  --muted: #6b6b6b;
+  --line: #e6e7e8;
+  --bg: #f6f7f8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, "Segoe UI", Tahoma, sans-serif;
+  line-height: 1.75;
+  font-size: 16px;
+}
+header {
+  background: var(--green);
+  color: #fff;
+  padding: 34px 20px 30px;
+  text-align: center;
+}
+header h1 { margin: 0; font-size: 30px; letter-spacing: .5px; }
+.tag { margin: 8px 0 0; font-size: 15px; opacity: .92; }
+main { max-width: 660px; margin: 0 auto; padding: 18px 16px 8px; }
+.card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px 20px 22px;
+  margin: 14px 0;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+h2 { font-size: 18px; margin: 0 0 10px; }
+ul.plain { margin: 0; padding-inline-start: 20px; }
+ul.plain li { margin: 7px 0; }
+.note { color: var(--muted); font-size: 14.5px; margin: 8px 0; }
+.note.small { font-size: 13px; }
+.row { display: flex; gap: 10px; margin-top: 12px; }
+input[type=text] {
+  flex: 1; min-width: 0; padding: 12px 14px; font-size: 16px;
+  border: 1px solid #cfd1d3; border-radius: 10px; background: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  direction: ltr; text-align: left;
+}
+input[type=text]:focus { outline: 2px solid var(--green); outline-offset: 1px; }
+button {
+  padding: 12px 22px; font-size: 16px; border: 0; border-radius: 10px;
+  background: var(--green); color: #fff; cursor: pointer;
+}
+button:active { transform: translateY(1px); }
+.verdict { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 15.5px; word-break: break-word; }
+.verdict.blocked { background: #fdf2f1; color: var(--red); }
+.verdict.ok { background: #f0f8f3; color: var(--green); }
+.verdict.warn { background: #fff8e8; color: #8a5a00; }
+.status { color: var(--muted); font-size: 13.5px; min-height: 20px; margin: 8px 0 0; }
+.btn {
+  display: inline-block; padding: 12px 20px; border-radius: 10px;
+  background: var(--green); color: #fff; text-decoration: none; font-size: 15.5px;
+}
+a { color: #1456c7; }
+code { background: #f0f1f2; padding: 1px 6px; border-radius: 5px; font-size: 13.5px; }
+footer {
+  max-width: 660px; margin: 6px auto 30px; padding: 0 16px;
+  color: var(--muted); font-size: 13px; text-align: center;
+}
+@media (max-width: 380px) {
+  header h1 { font-size: 26px; }
+  .row { flex-direction: column; }
+  button { width: 100%; }
+}

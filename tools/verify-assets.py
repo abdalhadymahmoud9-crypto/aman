@@ -36,13 +36,23 @@ def main():
             problems.append("%s is %d bytes, manifest says %d" % (rel, size, info["bytes"]))
         if sha256(path) != info["sha256"]:
             problems.append("%s does not match its manifest hash" % rel)
+    shared = os.path.join(ROOT, "shared/matcher.js")
+    with open(shared, "rb") as f:
+        canonical = f.read()
+    for copy in ("extension/matcher.js", "docs/lib/matcher.js"):
+        path = os.path.join(ROOT, copy)
+        if not os.path.isfile(path):
+            problems.append("%s is missing (copy of shared/matcher.js)" % copy)
+        elif open(path, "rb").read() != canonical:
+            problems.append("%s drifted from shared/matcher.js" % copy)
+
     if problems:
         print("generated assets are out of date:")
         for p in problems:
             print("  - " + p)
         print("run: sh tools/fetch-blocklist.sh && python3 tools/generate-assets.py")
         return 1
-    print("generated assets match the manifest (%d files, %d domains)"
+    print("generated assets match the manifest (%d files, %d domains), matcher copies in sync"
           % (len(manifest["files"]), manifest["domains"]))
     return 0
 
